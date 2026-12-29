@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zitting Cisticola — Scrollytelling</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+  :root{
+    --bg: #0f1210;
+    --panel: rgba(15,18,16,0.82);
+    --accent: #e9c46a;
+    --text: #f4f1ea;
+    --muted: #b9b3a4;
+    --circle-color: #e76f51;
+    --square-color: #2a9d8f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  /* ---------- intro ---------- */
+  .intro {
+    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3rem 1.5rem;
+  }
+  .intro h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 0.5rem; }
+  .intro p { color: var(--muted); max-width: 40em; line-height: 1.6; }
+  .scroll-hint { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); opacity: 0.7; }
+  .scroll-hint span { display:block; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(6px);} }
+
+  /* ---------- scrolly layout ---------- */
+  .scrolly {
+    position: relative;
+    display: flex;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .visual-col {
+    width: 55%;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .visual-inner {
+    position: relative;
+    width: 88%;
+    max-width: 620px;
+  }
+  .visual-inner img {
+    width: 100%;
+    display: block;
+    border-radius: 10px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.55);
+  }
+  #overlay-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  #overlay-svg circle, #overlay-svg rect {
+    opacity: 0;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+  }
+
+  .annotation-box {
+    position: absolute;
+    left: 50%;
+    bottom: -30px;
+    transform: translate(-50%, 0);
+    width: 92%;
+    background: var(--panel);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    opacity: 0;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .annotation-box.visible {
+    opacity: 1;
+    transform: translate(-50%, -14px);
+  }
+  .annotation-box h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.1rem;
+    color: var(--accent);
+  }
+  .annotation-box p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .steps-col {
+    width: 45%;
+  }
+  .step {
+    min-height: 90vh;
+    display: flex;
+    align-items: center;
+    padding: 2rem 2.5rem;
+  }
+  .step-content {
+    opacity: 0.25;
+    transition: opacity 0.4s ease;
+  }
+  .step.active .step-content { opacity: 1; }
+  .step-content .kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin: 0 0 0.5rem;
+  }
+  .step-content h3 {
+    font-size: 1.6rem;
+    margin: 0 0 0.6rem;
+  }
+  .step-content p {
+    color: var(--muted);
+    line-height: 1.65;
+    font-size: 0.98rem;
+  }
+
+  .outro {
+    min-height: 50vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 860px) {
+    .scrolly { flex-direction: column; }
+    .visual-col { width: 100%; height: 60vh; position: sticky; top: 0; }
+    .steps-col { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="intro">
+    <h1>The Zitting Cisticola</h1>
+    <p>A tiny, restless bird of open grasslands — scroll down to see it up close,
+       with a few notes on what makes it distinctive.</p>
+    <div class="scroll-hint"><span>&#8595;</span>scroll</div>
+  </div>
+
+  <div class="scrolly">
+
+    <div class="visual-col">
+      <div class="visual-inner">
+        <img id="bird-img"
+             src="https://upload.wikimedia.org/wikipedia/commons/0/0e/Zitting_Cisticola_in_Bhigwan_August_2025_by_Tisha_Mukherjee_01.jpg"
+             alt="Zitting Cisticola perched on a grass stem, photographed in Bhigwan, August 2025">
+
+        <!-- SVG overlay: circle & square appear at configured steps, see SHAPES config below -->
+        <svg id="overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <circle id="shape-circle" cx="0" cy="0" r="0" fill="none" stroke-width="0.6"></circle>
+          <rect id="shape-square" x="0" y="0" width="0" height="0" fill="none" stroke-width="0.6"></rect>
+        </svg>
+      </div>
+
+      <div class="annotation-box" id="annotation-box">
+        <h2 id="ann-header"></h2>
+        <p id="ann-text"></p>
+      </div>
+    </div>
+
+    <div class="steps-col">
+      <div class="step" data-step="0">
+        <div class="step-content">
+          <p class="kicker">01 — Identification</p>
+          <h3>A bird easy to overlook</h3>
+          <p>Small, streaky-brown, and barely bigger than a sparrow, the Zitting
+             Cisticola blends into grass and scrub so well that most people hear
+             it long before they see it.</p>
+        </div>
+      </div>
+
+      <div class="step" data-step="1">
+        <div class="step-content">
+          <p class="kicker">02 — Habitat</p>
+          <h3>Grasslands and paddy edges</h3>
+          <p>It favours open country — wet grasslands, paddy fields, and scrubby
+             margins — perching low on stems where it can slip out of sight in
+             an instant. Watch the circle for where it typically holds its perch.</p>
+        </div>
+      </div>
+
+      <div class="step" data-step="2">
+        <div class="step-content">
+          <p class="kicker">03 — Behaviour</p>
+          <h3>The zitting flight display</h3>
+          <p>Its name comes from the male's bouncing display flight, punctuated
+             by a repeated "zit… zit… zit" call given on every downstroke — the
+             marked square highlights the wing region driving that sound.</p>
+        </div>
+      </div>
+
+      <div class="step" data-step="3">
+        <div class="step-content">
+          <p class="kicker">04 — Range</p>
+          <h3>One of the most widespread warblers</h3>
+          <p>Found across southern Europe, Africa, and much of Asia and Australia,
+             it is one of the most widely distributed of all cisticolas, tolerant
+             of a broad range of open habitats.</p>
+        </div>
+      </div>
+
+
+      <div class="step" data-step="4">
+        <div class="step-content">
+          <p class="kicker">03 — Behaviour</p>
+          <h3>The zitting flight display</h3>
+          <p>Its name comes from the male's bouncing display flight, punctuated
+             by a repeated "zit… zit… zit" call given on every downstroke — the
+             marked square highlights the wing region driving that sound.</p>
+        </div>
+      </div>
+
+
+    </div>
+
+  </div>
+
+  <div class="outro">
+    <p>Photo: Tisha Mukherjee, Bhigwan, August 2025 — Wikimedia Commons.</p>
+  </div>
+
+<script>
+(function () {
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ---------------------------------------------------------------
+  // CONFIG — edit these to change annotation content and shape timing
+  // ---------------------------------------------------------------
+
+  // One entry per .step element (matched by data-step index)
+  const ANNOTATIONS = [
+    { header: "Small & streaky",      text: "Roughly 10cm long, warm brown above with fine dark streaking." },
+    { header: "Low perch",            text: "Typically forages and calls from low grass stems, close to the ground." },
+    { header: "Display call: \"zit\"",text: "Repeated tick-like notes given during a bouncy, undulating flight." },
+    { header: "Near-global range",    text: "Breeds across Africa, southern Europe, Asia, and Australia." }
+  ];
+
+  // Shapes appear when the scroller reaches the given step index.
+  // cx/cy/x/y/size are in the SVG's 0–100 viewBox coordinate space,
+  // so (50,50) is the center of the image regardless of its pixel size.
+  const SHAPES = {
+    circle: {
+      appearAtStep: 1,
+      cx: 42, cy: 58, r: 14,
+      color: "var(--circle-color)"
+    },
+    square: {
+      appearAtStep: 2,
+      x: 55, y: 20, width: 22, height: 18,
+      color: "var(--square-color)"
+    }
+  };
+
+  // ---------------------------------------------------------------
+
+  const annotationBox = document.getElementById("annotation-box");
+  const annHeader = document.getElementById("ann-header");
+  const annText = document.getElementById("ann-text");
+
+  const circleEl = document.getElementById("shape-circle");
+  const squareEl = document.getElementById("shape-square");
+
+  circleEl.setAttribute("cx", SHAPES.circle.cx);
+  circleEl.setAttribute("cy", SHAPES.circle.cy);
+  circleEl.setAttribute("r", SHAPES.circle.r);
+  circleEl.setAttribute("stroke", SHAPES.circle.color);
+
+  squareEl.setAttribute("x", SHAPES.square.x);
+  squareEl.setAttribute("y", SHAPES.square.y);
+  squareEl.setAttribute("width", SHAPES.square.width);
+  squareEl.setAttribute("height", SHAPES.square.height);
+  squareEl.setAttribute("stroke", SHAPES.square.color);
+
+  function showAnnotation(i) {
+    const data = ANNOTATIONS[i];
+    if (!data) return;
+    annHeader.textContent = data.header;
+    annText.textContent = data.text;
+    annotationBox.classList.add("visible");
+  }
+
+  function setShapeVisible(el, visible) {
+    gsap.to(el, { opacity: visible ? 1 : 0, duration: 0.4, ease: "power1.out" });
+  }
+
+  // Pin the visual column while the steps scroll past
+  ScrollTrigger.create({
+    trigger: ".scrolly",
+    start: "top top",
+    end: "bottom bottom",
+    pin: ".visual-col",
+    pinSpacing: false
+  });
+
+  const steps = gsap.utils.toArray(".step");
+
+  steps.forEach((step, i) => {
+    ScrollTrigger.create({
+      trigger: step,
+      start: "top center",
+      end: "bottom center",
+      onEnter: () => {
+        step.classList.add("active");
+        showAnnotation(i);
+        if (SHAPES.circle.appearAtStep === i) setShapeVisible(circleEl, true);
+        if (SHAPES.square.appearAtStep === i) setShapeVisible(squareEl, true);
+      },
+      onEnterBack: () => {
+        step.classList.add("active");
+        showAnnotation(i);
+        if (i < SHAPES.circle.appearAtStep) setShapeVisible(circleEl, false);
+        if (i < SHAPES.square.appearAtStep) setShapeVisible(squareEl, false);
+        if (SHAPES.circle.appearAtStep === i) setShapeVisible(circleEl, true);
+        if (SHAPES.square.appearAtStep === i) setShapeVisible(squareEl, true);
+      },
+      onLeave: () => step.classList.remove("active"),
+      onLeaveBack: () => step.classList.remove("active")
+    });
+  });
+})();
+</script>
+</body>
+</html>
